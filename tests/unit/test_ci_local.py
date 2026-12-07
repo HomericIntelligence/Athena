@@ -43,7 +43,7 @@ class LocalCiOrchestratorTests(unittest.TestCase):
     def _create_temp_bin(self, temporary: Path) -> Path:
         bin_directory = temporary / "bin"
         bin_directory.mkdir()
-        for name in ("dirname", "grep"):
+        for name in ("dirname", "grep", "git"):
             (bin_directory / name).symlink_to(self._command_target(name))
         return bin_directory
 
@@ -85,6 +85,47 @@ class LocalCiOrchestratorTests(unittest.TestCase):
             'case "$*" in\n  *image*) exit 1 ;;\n  *) exit 0 ;;\nesac\n',
         )
 
+    def _make_fixture_checkout(self, temporary: Path, mode: str) -> Path:
+        project = temporary / mode
+        scripts = project / "scripts"
+        scripts.mkdir(parents=True)
+        shutil.copy2(RUN_CI_LOCAL, scripts / "run_ci_local.sh")
+        (scripts / "run_ci_local.sh").chmod(0o755)
+        if mode == "submodule":
+            metadata = temporary / ".git" / "modules" / "child"
+            metadata.parent.mkdir(parents=True)
+            subprocess.run(["git", "init", "-q", "--bare", str(metadata)], check=True)
+            (project / ".git").write_text(
+                "gitdir: ../.git/modules/child\n", encoding="utf-8"
+            )
+        else:
+            subprocess.run(
+                ["git", "init", "-q", "--initial-branch=main", str(project)],
+                check=True,
+            )
+        return project
+
+    def _run_fixture_checkout(
+        self, temporary: Path, mode: str
+    ) -> tuple[subprocess.CompletedProcess[str], str]:
+        project = self._make_fixture_checkout(temporary, mode)
+        bin_directory = self._create_temp_bin(temporary)
+        log_path = temporary / "engine.log"
+        self._install_fake_engine(bin_directory, "podman")
+        environment = os.environ.copy()
+        environment["PATH"] = str(bin_directory)
+        environment["FAKE_LOG"] = str(log_path)
+        result = subprocess.run(
+            [str(project / "scripts" / "run_ci_local.sh"), "validate"],
+            cwd=project,
+            env=environment,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        log_text = log_path.read_text(encoding="utf-8")
+        return result, log_text
+
     def _assert_log_contains(self, log_text: str, fragments: tuple[str, ...]) -> None:
         log_lines = log_text.splitlines()
         for fragment in fragments:
@@ -92,6 +133,31 @@ class LocalCiOrchestratorTests(unittest.TestCase):
                 any(fragment in line for line in log_lines),
                 fragment,
             )
+
+    def test_mounts_gitdir_when_git_file_points_to_relative_gitdir(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            result, log_text = self._run_fixture_checkout(temporary, "submodule")
+
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertIn(
+                "--volume "
+                + str(temporary.resolve() / ".git" / "modules" / "child")
+                + ":/gitdir:Z",
+                log_text,
+            )
+            self.assertIn("--env GIT_DIR=/gitdir", log_text)
+            self.assertIn("--env GIT_WORK_TREE=/workspace", log_text)
+
+    def test_does_not_mount_gitdir_when_git_directory_exists(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            result, log_text = self._run_fixture_checkout(temporary, "standalone")
+
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertNotIn("/gitdir", log_text)
+            self.assertNotIn("GIT_DIR", log_text)
+            self.assertNotIn("GIT_WORK_TREE", log_text)
 
     def test_prefers_podman_when_both_engines_are_available(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
