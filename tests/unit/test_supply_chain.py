@@ -1709,8 +1709,8 @@ jobs:
 
         self.assertEqual(
             {
-                "pi-subagents": "0.83.1",
-                "@earendil-works/pi-coding-agent": "1.5.2",
+                "pi-subagents": "0.90.0",
+                "@earendil-works/pi-coding-agent": "1.8.0",
             },
             manifest["dependencies"],
         )
