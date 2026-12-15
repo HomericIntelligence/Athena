@@ -134,8 +134,8 @@ sequentially with the current agent.
 ## Develop
 
 Prerequisites are Git, uv, Just, and Python 3.12.3 or newer to run the packaged helpers. The checked-in
-`.python-version` file pins the default repository-tooling interpreter to Python 3.14.10.
-The repository toolchain requires `>=3.14.10,<3.15` (see `pyproject.toml`); keep `UV_PYTHON` inside
+`.python-version` file pins the default repository-tooling interpreter to Python 3.14.11.
+The repository toolchain requires `>=3.14.11,<3.15` (see `pyproject.toml`); keep `UV_PYTHON` inside
 that range for repository work. Point `UV_PYTHON` at an older interpreter only for compatibility
 testing, not for the repository checks.
 [Full environment setup lives in CONTRIBUTING.md](CONTRIBUTING.md#environment-setup).
