@@ -97,7 +97,9 @@ class PackageOpenCodeTests(unittest.TestCase):
 
         manifest = json.loads((staged / "package.json").read_text(encoding="utf-8"))
         self.assertEqual("@homericintelligence/athena-opencode", manifest["name"])
+        self.assertIn("automation.js", manifest["files"])
         self.assertTrue((staged / "plugin.js").is_file())
+        self.assertTrue((staged / "automation.js").is_file())
         self.assertTrue((staged / "README.md").is_file())
         self.assertTrue((staged / "LICENSE").is_file())
         self.assertTrue((staged / "NOTICE").is_file())
@@ -322,6 +324,15 @@ class PackageOpenCodeTests(unittest.TestCase):
 
         self.assertIn("skills/TECHNICAL_ENGLISH.md", str(context.exception))
 
+    def test_missing_automation_module_fails_staging(self) -> None:
+        """Staging fails closed when the automatic behavior module is unavailable."""
+        (self.fixture / "npm" / "athena-opencode" / "automation.js").unlink()
+
+        with self.assertRaises(package_opencode.PackageError) as context:
+            self.stage()
+
+        self.assertIn("automation.js", str(context.exception))
+
     def test_staging_skips_generated_python_cache(self) -> None:
         cache = self.fixture / "skills" / "advise" / "scripts" / "__pycache__"
         cache.mkdir(parents=True)
@@ -446,6 +457,62 @@ class PackageOpenCodeSetupTests(unittest.TestCase):
             check=False,
             env=environment,
             text=True,
+        )
+
+    @unittest.skipUnless(shutil.which("node"), "Plugin installation requires Node.js")
+    def test_setup_registers_automation_and_returns_cleanup(self) -> None:
+        """The setup hook registers both hooks and disposes them through its cleanup."""
+        staged = self.stage()
+        config_home = self.fixture.parent / "xdg-config-automation"
+        environment = os.environ.copy()
+        environment["XDG_CONFIG_HOME"] = str(config_home)
+        script = (
+            f"import({json.dumps((staged / 'plugin.js').as_uri())}).then("
+            "async (module) => {"
+            "const hooks = [];"
+            "const disposed = [];"
+            "const context = {"
+            "session: {"
+            "get: async ({ sessionID }) => ({ id: sessionID }),"
+            "generate: async () => ({ text: 'SKIP' }),"
+            "prompt: async () => ({}),"
+            "hook: async (name) => {"
+            "hooks.push(name);"
+            "return { dispose: async () => { disposed.push(name); } };"
+            "},"
+            "},"
+            "event: {"
+            "subscribe: () => ({"
+            "[Symbol.asyncIterator]: () => ({"
+            "next: async () => ({ done: true, value: undefined }),"
+            "}),"
+            "}),"
+            "},"
+            "};"
+            "const cleanup = await module.default.setup(context);"
+            "const result = { cleanup: typeof cleanup, hooks: hooks.sort() };"
+            "await cleanup();"
+            "result.disposed = disposed.sort();"
+            "process.stdout.write(JSON.stringify(result));"
+            "});"
+        )
+
+        result = subprocess.run(
+            ["node", "--input-type=module", "--eval", script],
+            capture_output=True,
+            check=False,
+            env=environment,
+            text=True,
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(
+            {
+                "cleanup": "function",
+                "hooks": ["experimental.idle", "prompt"],
+                "disposed": ["experimental.idle", "prompt"],
+            },
+            json.loads(result.stdout.strip().splitlines()[-1]),
         )
 
     @unittest.skipUnless(shutil.which("node"), "Plugin installation requires Node.js")

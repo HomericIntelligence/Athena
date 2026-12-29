@@ -26,6 +26,7 @@ PLUGIN_README: Final[PurePosixPath] = PLUGIN_DIRECTORY / "README.md"
 PLUGIN_FILES: Final[tuple[PurePosixPath, ...]] = (
     PLUGIN_DIRECTORY / "package.json",
     PLUGIN_DIRECTORY / "plugin.js",
+    PLUGIN_DIRECTORY / "automation.js",
     PLUGIN_README,
 )
 LEGAL_FILES: Final[tuple[PurePosixPath, ...]] = (

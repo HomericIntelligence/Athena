@@ -58,6 +58,7 @@ REQUIRED_MEMBERS: Final[frozenset[str]] = frozenset(
         "skills/TECHNICAL_ENGLISH.md",
         "npm/athena-opencode/package.json",
         "npm/athena-opencode/plugin.js",
+        "npm/athena-opencode/automation.js",
         "package.json",
     }
 )

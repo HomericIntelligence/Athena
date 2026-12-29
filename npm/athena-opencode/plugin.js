@@ -12,6 +12,8 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { installAutomation } from "./automation.js";
+
 const NAMESPACE = "athena";
 
 function bundledSkillsRoot() {
@@ -42,6 +44,14 @@ export function loadedVersion() {
   } catch {
     return null;
   }
+}
+
+function installedSkillsAvailable() {
+  const root = installTarget();
+  return (
+    existsSync(join(root, "advise", "SKILL.md")) &&
+    existsSync(join(root, "learn", "SKILL.md"))
+  );
 }
 
 export function syncSkills() {
@@ -109,7 +119,7 @@ export function syncSkills() {
 
 export default {
   id: "@homericintelligence/athena-opencode",
-  setup() {
+  async setup(context) {
     const version = loadedVersion();
     if (version !== null) {
       console.log(`[athena-opencode] loaded ${version}`);
@@ -122,6 +132,16 @@ export default {
     } catch (error) {
       console.warn(
         `[athena-opencode] The plugin could not install the skills: ${error}`,
+      );
+    }
+    try {
+      const cleanup = await installAutomation(context, {
+        skillsAvailable: installedSkillsAvailable(),
+      });
+      if (typeof cleanup === "function") return cleanup;
+    } catch (error) {
+      console.warn(
+        `[athena-opencode] The plugin could not start automatic advise and learning: ${error}`,
       );
     }
   },
