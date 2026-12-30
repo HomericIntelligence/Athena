@@ -240,7 +240,7 @@ the factory.
 ---
 name: <skill-name>
 description: State the triggering intent, required dependency or capability, and failure behavior.
-allowed-tools: []
+allowed-tools: [Read, Grep, Glob]
 ---
 ```
 

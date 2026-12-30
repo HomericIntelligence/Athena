@@ -22,7 +22,9 @@ A release, deployment, publication, tag, or protected-branch change needs
 authority from the task or the owning release page. A destructive action or
 discarded change needs action-bound authority.
 
-Analysis, review, or planning requests remain read-only.
+Analysis, review, or planning requests do not authorize source changes. A
+delegated review returns its report and verdict to the coordinator. The host or
+an authorized coordinator owns publication, labels, thread decisions, and merge.
 
 Host rules and repository rules may be stricter. Follow the stricter rule.
 

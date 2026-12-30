@@ -1,7 +1,7 @@
 ---
 name: change-review
-description: Review one change instance. Inspect available input, report the judgement, and proceed without requiring attestation.
-allowed-tools: []
+description: Review one change instance. Inspect available input, report the judgement, and proceed without requiring attestation. A delegated review returns the report and never publishes or labels.
+allowed-tools: [Read, Bash, Grep, Glob, Agent]
 ---
 
 # Change Review
@@ -19,8 +19,8 @@ Use this skill when asked for a review of a change. The review is an instance re
 3. Look for defects that affect the change's behavior, safety, maintainability, or contract with its callers.
 4. Prefer behavior over style. Note where the evidence supports the observation.
 5. Judge the reviewed instance as GO or NO-GO.
-6. Publish the review. Set the implementation label if this is an implementation review. Otherwise return it to the caller or the invoking system.
-7. Report the review, its findings, the evidence limits, the verdict, the label if any, and any forge operation requested.
+6. Return the review to the caller. Publish it or set an implementation label only when the caller authorizes delivery and the host does not own it. A delegated review never publishes or labels.
+7. Report the review, its findings, the evidence limits, the verdict, the label if any, and any forge operation requested. For a delegated review, report that the review returned to the caller without a label or forge operation.
 
 ## Limits and privacy
 
@@ -34,7 +34,7 @@ Return a compact summary of:
 - what could not be examined;
 - material findings;
 - the verdict;
-- the publication or delivery result.
+- the publication or delivery result, or the delegated return without delivery.
 
 ## Attribution
 
