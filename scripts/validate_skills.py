@@ -321,12 +321,12 @@ def _validate_opencode(repo_root: Path = REPO_ROOT) -> list[ValidationError]:
             )
         )
     files = manifest.get("files")
-    required_files = {"plugin.js", "skills"}
+    required_files = {"plugin.js", "automation.js", "skills"}
     if not isinstance(files, list) or not required_files.issubset(files):
         errors.append(
             ValidationError(
                 "opencode",
-                "The package must publish at least the plugin entry and skills corpus.",
+                "The package must publish plugin.js, automation.js, and the skills corpus.",
             )
         )
     return errors

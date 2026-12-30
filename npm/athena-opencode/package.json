@@ -7,6 +7,7 @@
   "main": "plugin.js",
   "files": [
     "plugin.js",
+    "automation.js",
     "skills",
     "README.md",
     "LICENSE",

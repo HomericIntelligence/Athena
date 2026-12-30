@@ -329,6 +329,19 @@ if (
                 assert entry is not None
                 self.assertIn("fixture for", entry.read().decode("utf-8"))
 
+    def test_archive_contains_the_opencode_automation_module(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            create_repository(root)
+
+            archive_path, _ = build_package(root)
+
+            self.assertIn("npm/athena-opencode/automation.js", REQUIRED_MEMBERS)
+            with tarfile.open(archive_path, mode="r:gz") as archive:
+                entry = archive.extractfile("npm/athena-opencode/automation.js")
+                assert entry is not None
+                self.assertIn("fixture for", entry.read().decode("utf-8"))
+
     def test_source_archive_contains_finalize_plan_skill(self) -> None:
         """The finalization workflow is available to every packaged harness."""
         archive_path, checksum_path = build_package(ROOT)

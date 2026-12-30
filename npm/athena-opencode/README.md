@@ -99,6 +99,45 @@ Use the native opencode skill mechanism. For example, ask opencode to use the `r
 - the authenticated GitHub CLI (`gh`) requirement for forge routes; and
 - capability fallbacks.
 
+## Automatic advise and learn
+
+At startup, the plugin registers automatic prompt and completion hooks in opencode. The automatic
+hooks use the opencode session generation, hook, and event APIs. The plugin registers each hook
+independently. If the host does not provide an applicable API, the plugin writes a warning and
+keeps the installed skills, explicit skill invocation, and remaining hooks available.
+
+### Automatic advice
+
+Before opencode admits a user prompt in a root session, the plugin classifies the prompt with the
+session model through the opencode session generation API. The classifier sees the session context
+and the incoming prompt. It returns `ADVISE` or `SKIP`. For `ADVISE`, the plugin attaches the
+canonical `advise` skill to the prompt. For `SKIP`, the prompt stays unchanged. The model call can
+use tokens and incur cost.
+
+The classifier has a timeout. If the model call fails, times out, or returns an output other than
+`ADVISE` or `SKIP`, the plugin writes a warning and lets the prompt continue without a change. The
+plugin does not run the classifier for child sessions, internal learning prompts, or prompts that
+already attach the `advise` skill.
+
+### Automatic learning analysis
+
+After a root-session execution succeeds with no background work and after all idle hooks decline
+continuation, the plugin submits one internal prompt with the `learn` skill. The internal prompt
+has message metadata that prevents automatic advice and further learning analysis. The prompt
+tells the model to use the explicitly read-only path of `learn` and to report the candidate rule,
+its likely disposition, any corpus or remote limits, or `no learnable change`.
+
+The read-only limit is an instruction-level boundary, not a sandbox. It tells the model not to edit
+files, create worktrees, commit, push, or open or update pull requests, but opencode does not
+enforce that limit. The automatic prompt asks the model to report an undelivered candidate only.
+
+Automatic learning does not run after a failed or interrupted execution, while background work is
+active, for child sessions, or when the user or model activates `learn` before the learning
+analysis for that turn. A later successful root-session user turn gets its own learning analysis.
+A direct `learn` invocation keeps the normal durable workflow from the
+[learn skill](../../skills/learn/SKILL.md). If the plugin cannot admit the internal learning
+prompt, it writes a warning and does not change the completed work.
+
 ## Uninstall
 
 1. Remove `"@homericintelligence/athena-opencode"` from the `plugins` array.

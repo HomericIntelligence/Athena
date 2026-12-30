@@ -284,6 +284,18 @@ class DistributionTests(unittest.TestCase):
 
         self.assert_validation_errors(validator._validate_opencode, "opencode")
 
+    def test_opencode_package_must_publish_the_automation_module(self) -> None:
+        manifest = self.fixture / "npm" / "athena-opencode" / "package.json"
+        document = json.loads(manifest.read_text(encoding="utf-8"))
+        document["files"] = ["plugin.js", "skills"]
+        manifest.write_text(json.dumps(document), encoding="utf-8")
+
+        self.assert_validation_errors(
+            validator._validate_opencode,
+            "opencode",
+            literal="automation.js",
+        )
+
     def test_opencode_package_needs_no_plugin_sdk_dependency(self) -> None:
         manifest = self.fixture / "npm" / "athena-opencode" / "package.json"
         original = json.loads(manifest.read_text(encoding="utf-8"))
