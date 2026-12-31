@@ -10,7 +10,9 @@ the affected action when a specific unresolved decision or actual constraint pre
 ## Authority and continuation
 
 Use the user's existing task authority. Candidate IDs can track work; they are a tracking tool, not
-a reason to ask for more approval. A review-only request can stay read-only. When the task includes
+a reason to ask for more approval. A review-only request stays read-only and
+returns its report and verdict to the caller. In a host-owned workflow, the host
+owns delivery. When the task includes
 implementation, continue from assessment toward the applicable repair, planning, and finalization
 steps. Keep author and executor responsibilities distinct. A new user message is not needed solely
 to invoke the next step.
